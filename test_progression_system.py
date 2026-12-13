@@ -1,9 +1,10 @@
 import os
 import tempfile
 import unittest
+from datetime import datetime, timezone
 
 from db import Database
-from progression_system import Progression, DAILY_TASKS, WEEKLY_TASKS, parse_contract_code
+from progression_system import Progression, DAILY_TASKS, WEEKLY_TASKS, parse_contract_code, _period
 
 
 class ProgressionSystemTests(unittest.TestCase):
@@ -27,6 +28,32 @@ class ProgressionSystemTests(unittest.TestCase):
         self.assertEqual(parse_contract_code("/contract work3"), "work3")
         self.assertEqual(parse_contract_code("🎁 Забрать "), "")
         self.assertEqual(parse_contract_code("🎁 Забрать work3 extra"), "work3")
+
+    def test_daily_period_rolls_over_at_moscow_midnight(self):
+        before = int(datetime(2026, 12, 13, 20, 59, 59, tzinfo=timezone.utc).timestamp())
+        after = int(datetime(2026, 12, 13, 21, 0, 0, tzinfo=timezone.utc).timestamp())
+        self.assertEqual(_period("daily", before), "2026-12-13")
+        self.assertEqual(_period("daily", after), "2026-12-14")
+
+    def test_gang_leader_can_transfer_leadership_to_member(self):
+        second = self.db.get_or_create_user(998878)["id"]
+        created = self.progress.gang_command(self.user, "/gang create Night Wolves")
+        code = created.rsplit(" ", 1)[-1]
+        self.progress.gang_command(second, "/gang join " + code)
+        transfer = self.progress.gang_command(self.user, "/gang transfer 998878")
+        self.assertIn("передано", transfer)
+        blocked = self.progress.gang_command(self.user, "/gang leave")
+        self.assertIn("не состоишь", blocked)
+        leave = self.progress.gang_command(self.user, "/gang leave")
+        self.assertIn("вышел", leave)
+        with self.db.connect() as c:
+            leader = c.execute("SELECT leader_id FROM gangs WHERE code=?", (code,)).fetchone()[0]
+        self.assertEqual(leader, second)
+
+    def test_gang_donation_rejects_extreme_amount_without_crashing(self):
+        self.progress.gang_command(self.user, "/gang create Safe Gang")
+        result = self.progress.gang_command(self.user, "/gang donate 999999999999999999999999999999999")
+        self.assertIn("Недостаточно денег", result)
 
     def test_daily_contract_claim_is_idempotent(self):
         before = self.db.get_or_create_user(998877)["balance"]
