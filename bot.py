@@ -337,6 +337,7 @@ def kb_main(is_admin=False, panel_label="👑 Админ-панель"):
         ["🌆 События города", "🎒 Инвентарь"],
         ["🍔 Потребности", "📩 СМС"],
         ["📚 Ещё", panel_label] if is_admin else ["📚 Ещё"],
+        ["🤝 ORBITA × BANDIT CITY"],
     ]
 
 
@@ -347,6 +348,7 @@ def kb_more(uid=None):
         ["🏆 Ачивки", "🎟 Промокод"],
         ["⚙️ Настройки", "❓ Помощь"],
         ["👑 О создателе", "💎 Поддержать проект"],
+        ["🌌 ORBITA · партнёр проекта"],
         ["🏙️ Главное меню"],
     ]
     # Показываем пролог только игрокам, которые ещё не завершили его.
@@ -868,16 +870,33 @@ def process(uid, text, attachments=None):
         send(uid, "⛔ Твой аккаунт заблокирован.")
         return
 
-    if low == "/orbita":
+    if low == "/orbita" or text in ("🤝 ORBITA × BANDIT CITY", "🌌 ORBITA · партнёр проекта"):
         nickname = str(user["nickname"] or "").strip()
         link = make_orbita_link(uid, nickname)
-        if not link:
-            if len(BANDIT_LINK_SECRET) < 32:
-                send(uid, "🔒 Привязка ORBITA ещё не настроена. Администратор должен добавить общий BANDIT_LINK_SECRET в закрытый .env обоих проектов.")
-            else:
-                send(uid, "🎭 Сначала установи игровой ник длиной 3–20 символов в настройках, затем повтори /orbita.", kb_settings())
-            return
-        send(uid, "🌌 <b>ПРИВЯЗКА BANDIT CITY → ORBITA</b>\n\nИгровой ник: <b>{}</b>\n\nОткрой ссылку, подтверди этот ник в Telegram и получи +50 Орбит один раз. Ссылка действует 15 минут и не может быть использована повторно.\n\n{}".format(html.escape(nickname), link), [["🏙️ Главное меню"]])
+        promo = (
+            "🌌 <b>ORBITA × BANDIT CITY</b>\n\n"
+            "Два проекта — одна большая игровая вселенная.\n\n"
+            "🏙️ <b>Bandit City</b> — городская RPG: работа, бизнесы, машины, банды, дуэли, задания и экономика.\n"
+            "🌌 <b>ORBITA</b> — знакомства, общение, Premium, игры и собственная экономика в Telegram.\n\n"
+            "Открой ORBITA: https://t.me/venusjupiter_bot\n\n"
+        )
+        if link:
+            promo += "🎁 <b>Бонус за связь аккаунтов: +50 Орбит.</b>\nНажми персональную ссылку, затем подтверди игровой ник в Telegram. Ссылка действует 15 минут и используется один раз.\n\n" + link
+        elif len(BANDIT_LINK_SECRET) < 32:
+            promo += "🎁 Бонус +50 Орбит за привязку аккаунтов будет включён к запуску 01.01.2027. Сейчас ссылка привязки ещё не активирована."
+        else:
+            promo += "🎭 Для получения бонуса сначала установи игровой ник длиной 3–20 символов в настройках."
+        rows = [["🔗 Получить +50 Орбит"]] if link else []
+        rows.append(["🏙️ Главное меню"])
+        send(uid, promo, rows)
+        return
+    if text == "🔗 Получить +50 Орбит":
+        nickname = str(user["nickname"] or "").strip()
+        link = make_orbita_link(uid, nickname)
+        if link:
+            send(uid, "🎁 ТВОЯ ПЕРСОНАЛЬНАЯ ССЫЛКА ORBITA\n\nПодтверди свой ник в Telegram, чтобы получить +50 Орбит один раз. Ссылка действует 15 минут.\n\n" + link, [["🤝 ORBITA × BANDIT CITY"], ["🏙️ Главное меню"]])
+        else:
+            send(uid, "Ссылка пока недоступна. Проверь игровой ник и настройки интеграции.", [["🏙️ Главное меню"]])
         return
 
     # Guided tutorial is view-only apart from the required first work shift.
