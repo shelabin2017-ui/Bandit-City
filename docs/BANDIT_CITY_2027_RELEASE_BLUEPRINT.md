@@ -80,3 +80,4 @@
 - Duel settlement now debits both agreed stakes, credits the winner with the full pot, records the net transfer in the economy ledger, and rolls back failed settlements before marking the duel cancelled. Replayed accept callbacks remain rejected.
 - Legacy and portfolio passive-business ticks now use the observed `last_tick` as a compare-and-set guard, preventing stale worker snapshots from crediting the same production interval twice.
 - Regression tests were added for missing payment configuration, Moscow midnight rollover, gang leadership transfer, extreme gang deposits, stale business tick idempotency, duel payout accounting, ledger entry, replay protection, and balance changes before acceptance.
+- The VPS deploy script now discovers both root-level `test_*.py` modules and the dedicated `tests/` suite, so existing and newly added regression tests are included in release validation.
