@@ -1,4 +1,5 @@
 """Manual donation/order requests for Bandit City. No payment automation."""
+import os
 import secrets
 import time
 
@@ -18,7 +19,15 @@ SERVICES = {
     "🚘 Премиум-автомобиль — от 399 ₽ (скидка 27%)": ("premium_car", "Премиум-автомобиль на выбор", 399),
     "📝 Индивидуальный заказ": ("custom", "Индивидуальный заказ (цена по договорённости)", 0),
 }
-PAYMENT_DETAILS = "🏦 Альфа-Банк\nПолучатель: Шелабин Андрей В.\nТелефон: +79083017733"
+def payment_details():
+    """Read payment instructions from server-only environment variables."""
+    bank = os.getenv("DONATION_BANK_NAME", "").strip()
+    recipient = os.getenv("DONATION_RECIPIENT", "").strip()
+    phone = os.getenv("DONATION_PHONE", "").strip()
+    if not all((bank, recipient, phone)):
+        return None
+    return f"🏦 {bank}\nПолучатель: {recipient}\nТелефон: {phone}"
+
 
 def resolve_service_label(text):
     """Resolve exact labels and sufficiently long VK-truncated keyboard labels."""
@@ -87,12 +96,21 @@ def create_request(db, user, service_label, details=''):
             "Администратор проверит возможность выполнения и сообщит окончательную цену. "
             "Пока не переводи деньги: эта заявка не является счётом на оплату."
         )
+    details_text = payment_details()
+    if not details_text:
+        return rid, (
+            f"💎 ЗАЯВКА {public_code}\n\nУслуга: {title}\n"
+            "Заявка сохранена, но реквизиты оплаты временно не настроены. "
+            "Обратись к администрации; не отправляй перевод до получения реквизитов. "
+            "Создание заявки не означает, что платёж получен."
+        )
     return rid, (
         f"💎 ЗАЯВКА {public_code}\n\nУслуга: {title}\n"
         + (f"Сумма: {price} ₽\n\n" if price else "Стоимость: по договорённости\n\n")
-        + PAYMENT_DETAILS + "\n\nПосле перевода нажми «💳 Я оплатил» в меню доната. "
+        + details_text + "\n\nПосле перевода нажми «💳 Я оплатил» в меню доната. "
           "Оплата будет проверена вручную администратором. Создание заявки не означает, что платёж получен."
     )
+
 
 def set_price(db, request_id, price, admin_vk):
     price = int(price)
