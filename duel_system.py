@@ -83,10 +83,12 @@ class DuelSystem:
             )
             if c.execute("SELECT changes()").fetchone()[0] != 2:
                 c.rollback()
+                c.execute("UPDATE duels SET status='cancelled',finished_at=? WHERE id=? AND status='pending'",(now,duel_id))
                 return "❌ Дуэль отменена: баланс изменился."
             c.execute("UPDATE users SET balance=balance+? WHERE vk_id=?",(stake * 2,winner))
             if c.execute("SELECT changes()").fetchone()[0] != 1:
                 c.rollback()
+                c.execute("UPDATE duels SET status='cancelled',finished_at=? WHERE id=? AND status='pending'",(now,duel_id))
                 return "❌ Дуэль отменена: не удалось зачислить общий банк."
             c.execute(
                 "INSERT INTO transactions(from_user,to_user,amount,type,created_at) VALUES(?,?,?,?,?)",
