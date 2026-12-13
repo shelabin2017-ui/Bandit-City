@@ -3,7 +3,7 @@ import tempfile
 import time
 import unittest
 
-from business_expansion import BUSINESSES, buy_business, portfolio_text, withdraw_income, _tick
+from business_expansion import BUSINESSES, buy_business, portfolio_text, withdraw_income, _tick, ensure_schema
 from db import Database
 
 
@@ -43,7 +43,6 @@ class BusinessExpansionTests(unittest.TestCase):
 
 
     def test_portfolio_tick_is_idempotent_for_stale_timestamp(self):
-        ensure_schema = __import__("business_expansion").ensure_schema
         ensure_schema(self.db)
         now = 1_800_000_000
         with self.db.connect() as c:
