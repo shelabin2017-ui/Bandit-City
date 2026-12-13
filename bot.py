@@ -1,5 +1,9 @@
+import base64
+import hashlib
+import hmac
 import html
 import logging
+import secrets
 import os
 import random
 import threading
@@ -28,6 +32,7 @@ load_dotenv()
 TOKEN = os.getenv("VK_TOKEN", "").strip()
 GROUP_ID = int(os.getenv("GROUP_ID", "0") or 0)
 ADMIN_IDS = {int(x.strip()) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip().isdigit()}
+BANDIT_LINK_SECRET = (os.getenv("BANDIT_LINK_SECRET") or "").strip()
 if not TOKEN or not GROUP_ID:
     raise SystemExit("Заполни VK_TOKEN и GROUP_ID в .env")
 
@@ -65,6 +70,26 @@ BROADCAST_COOLDOWN = 60
 BROADCAST_LAST = {}
 CAR_SHOWROOM_STATE = {}
 
+
+
+
+def make_orbita_link(vk_id, nickname):
+    """Create a short-lived Telegram deep link bound to VK ID and exact game nickname."""
+    if len(BANDIT_LINK_SECRET) < 32:
+        return None
+    normalized = " ".join(str(nickname or "").split()).casefold()
+    if not 3 <= len(normalized) <= 20:
+        return None
+    expires = int(time.time()) + 900
+    nonce = secrets.token_hex(8)
+    message = "bc1|{}|{}|{}|{}".format(int(vk_id), expires, nonce, normalized).encode("utf-8")
+    signature = base64.urlsafe_b64encode(
+        hmac.new(BANDIT_LINK_SECRET.encode("utf-8"), message, hashlib.sha256).digest()[:9]
+    ).decode("ascii").rstrip("=")
+    payload = "bc1_{}_{}_{}_{}".format(int(vk_id), expires, nonce, signature)
+    if len(payload) > 64:
+        return None
+    return "https://t.me/venusjupiter_bot?start=" + payload
 
 def money(n):
     return f"${int(n):,}".replace(",", " ")
@@ -841,6 +866,18 @@ def process(uid, text, attachments=None):
         return
     if db.is_banned(uid):
         send(uid, "⛔ Твой аккаунт заблокирован.")
+        return
+
+    if low == "/orbita":
+        nickname = str(user["nickname"] or "").strip()
+        link = make_orbita_link(uid, nickname)
+        if not link:
+            if len(BANDIT_LINK_SECRET) < 32:
+                send(uid, "🔒 Привязка ORBITA ещё не настроена. Администратор должен добавить общий BANDIT_LINK_SECRET в закрытый .env обоих проектов.")
+            else:
+                send(uid, "🎭 Сначала установи игровой ник длиной 3–20 символов в настройках, затем повтори /orbita.", kb_settings())
+            return
+        send(uid, "🌌 <b>ПРИВЯЗКА BANDIT CITY → ORBITA</b>\n\nИгровой ник: <b>{}</b>\n\nОткрой ссылку, подтверди этот ник в Telegram и получи +50 Орбит один раз. Ссылка действует 15 минут и не может быть использована повторно.\n\n{}".format(html.escape(nickname), link), [["🏙️ Главное меню"]])
         return
 
     # Guided tutorial is view-only apart from the required first work shift.
