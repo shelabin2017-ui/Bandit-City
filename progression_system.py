@@ -36,7 +36,7 @@ def parse_contract_code(text):
     return ""
 
 def _period(kind, now=None):
-    dt = datetime.fromtimestamp(now or time.time(), MOSCOW)
+    dt = datetime.fromtimestamp(time.time() if now is None else now, MOSCOW)
     if kind == "daily":
         return dt.strftime("%Y-%m-%d")
     iso = dt.isocalendar()
@@ -67,7 +67,7 @@ class Progression:
     def _ensure(self, c, uid, kind, now=None):
         period = _period(kind, now)
         tasks = DAILY_TASKS if kind == "daily" else WEEKLY_TASKS
-        stamp = int(now or time.time())
+        stamp = int(time.time() if now is None else now)
         for code in tasks:
             c.execute("INSERT OR IGNORE INTO progression_tasks(user_id,kind,period,task_code,updated_at) VALUES(?,?,?,?,?)",
                       (uid, kind, period, code, stamp))
@@ -124,7 +124,8 @@ class Progression:
                 top=c.execute("SELECT name,code,(SELECT COUNT(*) FROM gang_members m WHERE m.gang_id=g.id) members,treasury FROM gangs g ORDER BY members DESC,treasury DESC LIMIT 5").fetchall()
                 return "🏴 БАНДЫ\n\nТы пока не состоишь в банде.\nСоздать: /gang create Название\nВступить: /gang join КОД\n\nТОП БАНД:\n" + ("\n".join(f"{r['name']} · код {r['code']} · {r['members']} уч. · казна {r['treasury']:,}$".replace(",", " ") for r in top) if top else "Пока нет банд.")
             count=c.execute("SELECT COUNT(*) FROM gang_members WHERE gang_id=?",(row["id"],)).fetchone()[0]
-            return f"🏴 БАНДА {row['name']}\nКод: {row['code']}\nУчастников: {count}\nКазна: {row['treasury']:,}$\nТвой вклад: {row['contribution']:,}$\n\n/gang donate СУММА\n/gang leave".replace(",", " ")
+            leader_hint = "\n/gang transfer VK_ID (передать лидерство)" if int(row["leader_id"]) == int(uid) and count > 1 else ""
+            return (f"🏴 БАНДА {row['name']}\nКод: {row['code']}\nУчастников: {count}\nКазна: {row['treasury']:,}$\nТвой вклад: {row['contribution']:,}$\n\n/gang donate СУММА\n/gang leave" + leader_hint).replace(",", " ")
     def gang_command(self, uid, text):
         parts=text.strip().split(maxsplit=2)
         if len(parts)<2:
