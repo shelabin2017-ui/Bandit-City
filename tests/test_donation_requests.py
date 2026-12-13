@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from db import Database
 from donation import SERVICES, create_request, get_request, list_requests, set_status, set_price, resolve_service_label, public_request_code
@@ -11,6 +12,13 @@ class DonationRequestTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.db = Database(os.path.join(self.tmp.name, "test.db"))
         self.user = self.db.get_or_create_user(700001)
+        self.payment_env = patch.dict("os.environ", {
+            "DONATION_BANK_NAME": "Тестовый банк",
+            "DONATION_RECIPIENT": "Тестовый получатель",
+            "DONATION_PHONE": "+70000000000",
+        })
+        self.payment_env.start()
+        self.addCleanup(self.payment_env.stop)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -24,7 +32,7 @@ class DonationRequestTests(unittest.TestCase):
         label = "💵 500 000 игровой валюты — 99 ₽ (скидка 23%)"
         request_id, message = create_request(self.db, self.user, label)
         self.assertIsNotNone(request_id)
-        self.assertIn("Альфа-Банк", message)
+        self.assertIn("Тестовый банк", message)
         self.assertIn("проверена вручную", message)
         request = get_request(self.db, request_id)
         self.assertEqual(request["service_code"], SERVICES[label][0])
@@ -38,6 +46,18 @@ class DonationRequestTests(unittest.TestCase):
         self.assertTrue(set_status(self.db, request_id, "completed", 700001))
         self.assertEqual(get_request(self.db, request_id)["status"], "completed")
         self.assertEqual(len(list_requests(self.db)), 0)
+
+    def test_missing_payment_configuration_fails_closed(self):
+        with patch.dict("os.environ", {
+            "DONATION_BANK_NAME": "",
+            "DONATION_RECIPIENT": "",
+            "DONATION_PHONE": "",
+        }):
+            label = "💵 500 000 игровой валюты — 99 ₽ (скидка 23%)"
+            request_id, message = create_request(self.db, self.user, label)
+        self.assertIsNotNone(request_id)
+        self.assertIn("реквизиты оплаты временно не настроены", message)
+        self.assertNotIn("+70000000000", message)
 
     def test_unknown_service_and_invalid_status_are_rejected(self):
         request_id, message = create_request(self.db, self.user, "unknown")
