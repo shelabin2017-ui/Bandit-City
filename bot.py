@@ -332,6 +332,7 @@ def kb_main(is_admin=False, panel_label="👑 Админ-панель"):
         ["🚗 Авто", "🛒 Магазин"],
         ["🏦 Банк", "🎰 Казино"],
         ["👥 Игроки", "📱 Телефон"],
+        ["⚔️ Дуэли"],
         ["🏆 Рейтинг", "🏆 Достижения"],
         ["🎯 Миссии", "🎁 Бонус"],
         ["🌆 События города", "🎒 Инвентарь"],
@@ -686,6 +687,19 @@ def process_input(uid, text):
             user_id = db.get_or_create_user(uid)["id"]
             result = progression.gang_command(user_id, command)
             send(uid, result + "\n\n" + progression.gang_status(user_id), kb_gang())
+            return True
+        if st["mode"] in ("duel_challenge", "duel_accept"):
+            value = text.strip()
+            if not value.isdigit():
+                send(uid, "Введи числовой VK ID игрока или ID вызова.", [["❌ Отмена"]])
+                return True
+            mode = st["mode"]
+            clear_state(uid)
+            if mode == "duel_challenge":
+                result = duels.challenge(uid, int(value))
+            else:
+                result = duels.accept(uid, int(value))
+            send(uid, result, [["⚔️ Дуэли"], ["🏙️ Главное меню"]])
             return True
         if st["mode"] == "donation_custom_details":
             from donation import create_request, get_request, public_request_code
@@ -1631,8 +1645,19 @@ def process(uid, text, attachments=None):
             p = text.split(); send(uid, game.transfer(user["id"], int(p[1]), int(p[2])), main_kb(uid))
         except (ValueError, IndexError): send(uid, "Использование: /pay VK_ID SUM", main_kb(uid))
         return
-    if low == "/duel":
-        send(uid, "⚔️ ДУЭЛИ\n\nВызвать игрока: /duel VK_ID\nПринять вызов: /duel accept ID\nСтавка — 1 000 игровой валюты с каждого. Вызов действует 5 минут.", [["👥 Игроки"], ["🏙️ Главное меню"]])
+    if text == "⚔️ Дуэли" or low == "/duel":
+        send(uid, "⚔️ ДУЭЛИ\n\nСтавка — 1 000 игровой валюты с каждого. Вызов действует 5 минут. Выбери действие:", [
+            ["⚔️ Вызвать игрока", "🛡 Принять вызов"],
+            ["🏙️ Главное меню"],
+        ])
+        return
+    if text == "⚔️ Вызвать игрока":
+        set_state(uid, "duel_challenge")
+        send(uid, "⚔️ ВЫЗОВ НА ДУЭЛЬ\n\nВведи VK ID игрока. У обоих участников должно быть не менее 1 000 $.", [["❌ Отмена"]])
+        return
+    if text == "🛡 Принять вызов":
+        set_state(uid, "duel_accept")
+        send(uid, "🛡 ПРИНЯТЬ ВЫЗОВ\n\nВведи ID дуэли, который прислал соперник. Вызов действует 5 минут.", [["❌ Отмена"]])
         return
     if low.startswith("/duel accept "):
         try:
