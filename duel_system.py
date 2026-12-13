@@ -53,7 +53,7 @@ class DuelSystem:
             if now-int(duel["created_at"])>CHALLENGE_TTL:
                 c.execute("UPDATE duels SET status='expired',finished_at=? WHERE id=? AND status='pending'",(now,duel_id))
                 return "⌛ Время вызова истекло."
-            rows=c.execute("SELECT vk_id,balance,level,banned FROM users WHERE vk_id IN (?,?)",(duel["challenger_id"],duel["target_id"])).fetchall()
+            rows=c.execute("SELECT id,vk_id,balance,level,banned FROM users WHERE vk_id IN (?,?)",(duel["challenger_id"],duel["target_id"])).fetchall()
             by_id={int(r["vk_id"]):r for r in rows}
             if len(by_id)!=2 or any(int(r["banned"]) for r in by_id.values()):
                 c.execute("UPDATE duels SET status='cancelled',finished_at=? WHERE id=?",(now,duel_id))
