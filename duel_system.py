@@ -40,7 +40,7 @@ class DuelSystem:
             if pending:
                 return "⏳ У тебя уже есть ожидающий вызов этому игроку."
             cur=c.execute("INSERT INTO duels(challenger_id,target_id,stake,created_at) VALUES(?,?,?,?)",(challenger_vk,target_vk,STAKE,now))
-            return f"⚔️ Вызов на дуэль отправлен игроку {target_vk}. ID дуэли: {cur.lastrowid}. Ставка: {STAKE:,}$ с каждого. Принять: /duel accept {cur.lastrowid}".replace(",", " ")
+            return f"⚔️ Вызов на дуэль отправлен игроку {target_vk}. ID дуэли: {cur.lastrowid}. Ставка: {STAKE:,}$ с каждого. Для принятия открой «⚔️ Дуэли» → «🛡 Принять вызов».".replace(",", " ")
     def accept(self, target_vk, duel_id):
         target_vk, duel_id = int(target_vk), int(duel_id)
         now=int(time.time())
