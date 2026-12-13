@@ -1064,23 +1064,23 @@ def process(uid, text, attachments=None):
         send(uid, progression.claim(user["id"], code, kind) + "\n\n" + progression.view(user["id"], kind), [["📅 Контракты"], ["🏙️ Главное меню"]])
         return
     if text == "🏴 Банды" or low == "/gang":
-        send(uid, progression.gang_status(user["id"]) + "\\n\\nВыбери действие кнопкой ниже. Команды оставлены как дополнительные быстрые сокращения.", kb_gang())
+        send(uid, progression.gang_status(user["id"]) + "\n\nВыбери действие кнопкой ниже. Команды оставлены как дополнительные быстрые сокращения.", kb_gang())
         return
     if text == "➕ Создать банду":
         set_state(uid, "gang_create")
-        send(uid, "🏴 СОЗДАНИЕ БАНДЫ\\n\\nВведи название от 3 до 24 символов.", [["❌ Отмена"]])
+        send(uid, "🏴 СОЗДАНИЕ БАНДЫ\n\nВведи название от 3 до 24 символов.", [["❌ Отмена"]])
         return
     if text == "🔑 Вступить по коду":
         set_state(uid, "gang_join")
-        send(uid, "🔑 ВСТУПЛЕНИЕ В БАНДУ\\n\\nВведи код приглашения.", [["❌ Отмена"]])
+        send(uid, "🔑 ВСТУПЛЕНИЕ В БАНДУ\n\nВведи код приглашения.", [["❌ Отмена"]])
         return
     if text == "💰 Внести в казну":
         set_state(uid, "gang_donate")
-        send(uid, "💰 ВЗНОС В КАЗНУ\\n\\nВведи целую сумму, которую хочешь внести.", [["❌ Отмена"]])
+        send(uid, "💰 ВЗНОС В КАЗНУ\n\nВведи целую сумму, которую хочешь внести.", [["❌ Отмена"]])
         return
     if text == "👑 Передать лидерство":
         set_state(uid, "gang_transfer")
-        send(uid, "👑 ПЕРЕДАЧА ЛИДЕРСТВА\\n\\nВведи VK ID участника своей банды.", [["❌ Отмена"]])
+        send(uid, "👑 ПЕРЕДАЧА ЛИДЕРСТВА\n\nВведи VK ID участника своей банды.", [["❌ Отмена"]])
         return
     if text == "🚪 Выйти из банды":
         send(uid, "⚠️ Подтверди выход из банды. Если ты лидер, сначала передай лидерство другому участнику.", [
@@ -1093,7 +1093,7 @@ def process(uid, text, attachments=None):
         return
     if text == "✅ Да, выйти из банды":
         result = progression.gang_command(user["id"], "/gang leave")
-        send(uid, result + "\\n\\n" + progression.gang_status(user["id"]), kb_gang())
+        send(uid, result + "\n\n" + progression.gang_status(user["id"]), kb_gang())
         return
     if low.startswith("/gang "):
         send(uid, progression.gang_command(user["id"], text) + "\n\n" + progression.gang_status(user["id"]), [["🏴 Банды"], ["🏙️ Главное меню"]])
