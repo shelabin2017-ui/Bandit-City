@@ -74,7 +74,7 @@ class Progression:
         return period, tasks
     def record(self, uid, action, amount=1, now=None):
         amount = max(0, int(amount))
-        stamp = int(now or time.time())
+        stamp = int(time.time() if now is None else now)
         with self.db.connect() as c:
             for kind, tasks in (("daily", DAILY_TASKS), ("weekly", WEEKLY_TASKS)):
                 period, selected = self._ensure(c, int(uid), kind, stamp)
@@ -101,7 +101,7 @@ class Progression:
     def claim(self, uid, code, kind="daily", now=None):
         if kind not in ("daily", "weekly") or code not in (DAILY_TASKS if kind=="daily" else WEEKLY_TASKS):
             return "❌ Неизвестный контракт."
-        stamp = int(now or time.time())
+        stamp = int(time.time() if now is None else now)
         with self.db.connect() as c:
             period, tasks = self._ensure(c, int(uid), kind, stamp)
             task = tasks[code]
