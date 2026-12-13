@@ -1081,6 +1081,15 @@ def process(uid, text, attachments=None):
         send(uid, "👑 ПЕРЕДАЧА ЛИДЕРСТВА\\n\\nВведи VK ID участника своей банды.", [["❌ Отмена"]])
         return
     if text == "🚪 Выйти из банды":
+        send(uid, "⚠️ Подтверди выход из банды. Если ты лидер, сначала передай лидерство другому участнику.", [
+            ["✅ Да, выйти из банды"],
+            ["↩️ Назад к банде"],
+        ])
+        return
+    if text == "↩️ Назад к банде":
+        send(uid, progression.gang_status(user["id"]), kb_gang())
+        return
+    if text == "✅ Да, выйти из банды":
         result = progression.gang_command(user["id"], "/gang leave")
         send(uid, result + "\\n\\n" + progression.gang_status(user["id"]), kb_gang())
         return
