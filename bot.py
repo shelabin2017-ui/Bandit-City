@@ -341,6 +341,15 @@ def kb_main(is_admin=False, panel_label="👑 Админ-панель"):
     ]
 
 
+def kb_gang():
+    return [
+        ["➕ Создать банду", "🔑 Вступить по коду"],
+        ["💰 Внести в казну", "👑 Передать лидерство"],
+        ["🚪 Выйти из банды"],
+        ["🏙️ Главное меню"],
+    ]
+
+
 def kb_more(uid=None):
     rows = [
         ["📖 Сюжет"],
@@ -644,6 +653,39 @@ def process_input(uid, text):
             amount = int(text.replace(" ", ""))
             clear_state(uid)
             send(uid, game.refill_stock(db.get_or_create_user(uid)["id"], amount), kb_business())
+            return True
+        if st["mode"] in ("gang_create", "gang_join", "gang_donate", "gang_transfer"):
+            value = " ".join(text.strip().split())
+            mode = st["mode"]
+            if mode == "gang_create":
+                if not 3 <= len(value) <= 24:
+                    send(uid, "Название банды должно содержать 3–24 символа. Попробуй ещё раз.", [["❌ Отмена"]])
+                    return True
+                command = "/gang create " + value
+            elif mode == "gang_join":
+                if not value or len(value) > 32:
+                    send(uid, "Введи действующий код приглашения.", [["❌ Отмена"]])
+                    return True
+                command = "/gang join " + value
+            elif mode == "gang_donate":
+                try:
+                    amount = int(value.replace(" ", ""))
+                except ValueError:
+                    send(uid, "Введи целую сумму для взноса в казну.", [["❌ Отмена"]])
+                    return True
+                if amount <= 0:
+                    send(uid, "Сумма должна быть больше нуля.", [["❌ Отмена"]])
+                    return True
+                command = "/gang donate " + str(amount)
+            else:
+                if not value.isdigit():
+                    send(uid, "Введи VK ID участника, которому передаёшь лидерство.", [["❌ Отмена"]])
+                    return True
+                command = "/gang transfer " + value
+            clear_state(uid)
+            user_id = db.get_or_create_user(uid)["id"]
+            result = progression.gang_command(user_id, command)
+            send(uid, result + "\n\n" + progression.gang_status(user_id), kb_gang())
             return True
         if st["mode"] == "donation_custom_details":
             from donation import create_request, get_request, public_request_code
@@ -988,14 +1030,14 @@ def process(uid, text, attachments=None):
     if text == "📅 Контракты" or low.startswith("/contracts"):
         kind = "weekly" if "week" in low or "недел" in low else "daily"
         tasks = WEEKLY_TASKS if kind == "weekly" else DAILY_TASKS
-        send(uid, progression.view(user["id"], kind) + "\n\nЗабрать награду: /contract CODE",
+        send(uid, progression.view(user["id"], kind) + "\n\nНажми кнопку «🎁 Забрать …» после выполнения цели",
              [["🎁 Забрать " + code for code in tasks], ["🗓️ Еженедельные" if kind == "daily" else "📅 Ежедневные"], ["🏙️ Главное меню"]])
         return
     if text == "🗓️ Еженедельные":
-        send(uid, progression.view(user["id"], "weekly") + "\n\nЗабрать награду: /contract CODE", [["🎁 Забрать " + code for code in WEEKLY_TASKS], ["📅 Ежедневные"], ["🏙️ Главное меню"]])
+        send(uid, progression.view(user["id"], "weekly") + "\n\nНажми кнопку «🎁 Забрать …» после выполнения цели", [["🎁 Забрать " + code for code in WEEKLY_TASKS], ["📅 Ежедневные"], ["🏙️ Главное меню"]])
         return
     if text == "📅 Ежедневные":
-        send(uid, progression.view(user["id"], "daily") + "\n\nЗабрать награду: /contract CODE", [["🎁 Забрать " + code for code in DAILY_TASKS], ["🗓️ Еженедельные"], ["🏙️ Главное меню"]])
+        send(uid, progression.view(user["id"], "daily") + "\n\nНажми кнопку «🎁 Забрать …» после выполнения цели", [["🎁 Забрать " + code for code in DAILY_TASKS], ["🗓️ Еженедельные"], ["🏙️ Главное меню"]])
         return
     if low.startswith("/contract ") or low.startswith("🎁 забрать "):
         code = parse_contract_code(text)
@@ -1006,7 +1048,27 @@ def process(uid, text, attachments=None):
         send(uid, progression.claim(user["id"], code, kind) + "\n\n" + progression.view(user["id"], kind), [["📅 Контракты"], ["🏙️ Главное меню"]])
         return
     if text == "🏴 Банды" or low == "/gang":
-        send(uid, progression.gang_status(user["id"]) + "\n\nКоманды: /gang create Название · /gang join КОД · /gang donate СУММА · /gang leave", [["🏴 Банды"], ["🏙️ Главное меню"]])
+        send(uid, progression.gang_status(user["id"]) + "\\n\\nВыбери действие кнопкой ниже. Команды оставлены как дополнительные быстрые сокращения.", kb_gang())
+        return
+    if text == "➕ Создать банду":
+        set_state(uid, "gang_create")
+        send(uid, "🏴 СОЗДАНИЕ БАНДЫ\\n\\nВведи название от 3 до 24 символов.", [["❌ Отмена"]])
+        return
+    if text == "🔑 Вступить по коду":
+        set_state(uid, "gang_join")
+        send(uid, "🔑 ВСТУПЛЕНИЕ В БАНДУ\\n\\nВведи код приглашения.", [["❌ Отмена"]])
+        return
+    if text == "💰 Внести в казну":
+        set_state(uid, "gang_donate")
+        send(uid, "💰 ВЗНОС В КАЗНУ\\n\\nВведи целую сумму, которую хочешь внести.", [["❌ Отмена"]])
+        return
+    if text == "👑 Передать лидерство":
+        set_state(uid, "gang_transfer")
+        send(uid, "👑 ПЕРЕДАЧА ЛИДЕРСТВА\\n\\nВведи VK ID участника своей банды.", [["❌ Отмена"]])
+        return
+    if text == "🚪 Выйти из банды":
+        result = progression.gang_command(user["id"], "/gang leave")
+        send(uid, result + "\\n\\n" + progression.gang_status(user["id"]), kb_gang())
         return
     if low.startswith("/gang "):
         send(uid, progression.gang_command(user["id"], text) + "\n\n" + progression.gang_status(user["id"]), [["🏴 Банды"], ["🏙️ Главное меню"]])
