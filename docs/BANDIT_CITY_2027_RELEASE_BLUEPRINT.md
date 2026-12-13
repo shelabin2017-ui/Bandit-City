@@ -78,4 +78,5 @@
 - Gang leaders can transfer leadership to an existing member by VK ID; the status screen shows the command only to the leader when the gang has multiple members.
 - Gang treasury deposits validate the player's available balance and guard SQLite's signed 64-bit integer limit.
 - Duel settlement now debits both agreed stakes, credits the winner with the full pot, records the net transfer in the economy ledger, and rolls back failed settlements before marking the duel cancelled. Replayed accept callbacks remain rejected.
-- Regression tests were added for missing payment configuration, Moscow midnight rollover, gang leadership transfer, extreme gang deposits, duel payout accounting, ledger entry, replay protection, and balance changes before acceptance.
+- Legacy and portfolio passive-business ticks now use the observed `last_tick` as a compare-and-set guard, preventing stale worker snapshots from crediting the same production interval twice.
+- Regression tests were added for missing payment configuration, Moscow midnight rollover, gang leadership transfer, extreme gang deposits, stale business tick idempotency, duel payout accounting, ledger entry, replay protection, and balance changes before acceptance.
