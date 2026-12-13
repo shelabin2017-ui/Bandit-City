@@ -94,3 +94,11 @@
 - Cross-promotion is mutual, labelled, and non-intrusive. Both projects remain independent products; partner screens do not block normal gameplay or dating flows.
 - The partner UX and all linked account rewards are staged for **2027-01-01 00:00 Europe/Moscow** and are not live until both services are deployed and configured.
 
+
+## Button-first game navigation
+
+- Gang management is available through guided buttons: create, join by invite code, contribute to the treasury, transfer leadership, and leave with explicit confirmation. Text input is requested only for the one value required by the selected action.
+- PvP duels are available through a dedicated **⚔️ Дуэли** menu with buttons to issue a challenge or accept an existing challenge. The 1,000 cash stake, five-minute expiry, target-only acceptance, and server-side settlement rules remain unchanged.
+- Daily and weekly contract rewards are claimed through visible **🎁 Забрать** buttons. Slash commands remain available as optional shortcuts.
+- The partner button is pinned in the main menu; the VK menu pager keeps it visible on every page, while long feature menus continue to paginate without dropping actions.
+- This is a navigation improvement, not a removal of server-side validation. All economy and permission checks remain in the existing game services.
