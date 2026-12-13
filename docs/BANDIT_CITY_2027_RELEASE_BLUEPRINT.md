@@ -71,3 +71,11 @@
 - Backup restore is documented and verified.
 - ORBITA link is optional, signed, one-time, and isolated from core gameplay.
 - Production deployment is separately confirmed; a Git commit or release archive is not proof of deployment.
+
+## Implemented on the release branch (static review; tests not yet executed)
+- Donation payment instructions are read from private `.env` settings. If any setting is missing, the game stores the request but fails closed and tells the player not to transfer money. No personal payment details remain hardcoded in `donation.py`.
+- Daily and weekly contract periods use `Europe/Moscow`, so resets follow Moscow calendar boundaries.
+- Gang leaders can transfer leadership to an existing member by VK ID; the status screen shows the command only to the leader when the gang has multiple members.
+- Gang treasury deposits validate the player's available balance and guard SQLite's signed 64-bit integer limit.
+- Duel settlement now debits both agreed stakes, credits the winner with the full pot, records the net transfer in the economy ledger, and rolls back failed settlements before marking the duel cancelled. Replayed accept callbacks remain rejected.
+- Regression tests were added for missing payment configuration, Moscow midnight rollover, gang leadership transfer, extreme gang deposits, duel payout accounting, ledger entry, replay protection, and balance changes before acceptance.
