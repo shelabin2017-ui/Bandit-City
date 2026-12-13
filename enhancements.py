@@ -144,13 +144,18 @@ def tick_business(self, c, b):
     spec = _business_spec(b)
     use = min(minutes, int(b["stock"]))
     income = use * _income(spec, b["level"])
-    c.execute(
-        "UPDATE businesses SET stock=stock-?,balance=balance+?,last_tick=? WHERE id=?",
-        (use, income, now, b["id"]),
+    if use:
+        cur = c.execute(
+            "UPDATE businesses SET stock=stock-?,balance=balance+?,last_tick=? "
+            "WHERE id=? AND last_tick=? AND stock>=?",
+            (use, income, now, b["id"], int(b["last_tick"]), use),
+        )
+        return income if cur.rowcount == 1 else 0
+    cur = c.execute(
+        "UPDATE businesses SET last_tick=? WHERE id=? AND last_tick=?",
+        (now, b["id"], int(b["last_tick"])),
     )
-    if not use:
-        c.execute("UPDATE businesses SET last_tick=? WHERE id=?", (now, b["id"]))
-    return income
+    return 0
 
 
 def tick_all_businesses(self):

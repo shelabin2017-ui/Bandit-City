@@ -5,7 +5,10 @@ are idempotent per user/task/period.
 """
 import time
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+MOSCOW = ZoneInfo("Europe/Moscow")
 
 DAILY_TASKS = {
     "work3": {"title": "💼 Выполни 3 рабочие смены", "target": 3, "cash": 12000, "xp": 25, "action": "work"},
@@ -33,7 +36,7 @@ def parse_contract_code(text):
     return ""
 
 def _period(kind, now=None):
-    dt = datetime.fromtimestamp(now or time.time(), timezone.utc)
+    dt = datetime.fromtimestamp(time.time() if now is None else now, MOSCOW)
     if kind == "daily":
         return dt.strftime("%Y-%m-%d")
     iso = dt.isocalendar()
@@ -64,14 +67,14 @@ class Progression:
     def _ensure(self, c, uid, kind, now=None):
         period = _period(kind, now)
         tasks = DAILY_TASKS if kind == "daily" else WEEKLY_TASKS
-        stamp = int(now or time.time())
+        stamp = int(time.time() if now is None else now)
         for code in tasks:
             c.execute("INSERT OR IGNORE INTO progression_tasks(user_id,kind,period,task_code,updated_at) VALUES(?,?,?,?,?)",
                       (uid, kind, period, code, stamp))
         return period, tasks
     def record(self, uid, action, amount=1, now=None):
         amount = max(0, int(amount))
-        stamp = int(now or time.time())
+        stamp = int(time.time() if now is None else now)
         with self.db.connect() as c:
             for kind, tasks in (("daily", DAILY_TASKS), ("weekly", WEEKLY_TASKS)):
                 period, selected = self._ensure(c, int(uid), kind, stamp)
@@ -98,7 +101,7 @@ class Progression:
     def claim(self, uid, code, kind="daily", now=None):
         if kind not in ("daily", "weekly") or code not in (DAILY_TASKS if kind=="daily" else WEEKLY_TASKS):
             return "❌ Неизвестный контракт."
-        stamp = int(now or time.time())
+        stamp = int(time.time() if now is None else now)
         with self.db.connect() as c:
             period, tasks = self._ensure(c, int(uid), kind, stamp)
             task = tasks[code]
@@ -121,7 +124,8 @@ class Progression:
                 top=c.execute("SELECT name,code,(SELECT COUNT(*) FROM gang_members m WHERE m.gang_id=g.id) members,treasury FROM gangs g ORDER BY members DESC,treasury DESC LIMIT 5").fetchall()
                 return "🏴 БАНДЫ\n\nТы пока не состоишь в банде.\nСоздать: /gang create Название\nВступить: /gang join КОД\n\nТОП БАНД:\n" + ("\n".join(f"{r['name']} · код {r['code']} · {r['members']} уч. · казна {r['treasury']:,}$".replace(",", " ") for r in top) if top else "Пока нет банд.")
             count=c.execute("SELECT COUNT(*) FROM gang_members WHERE gang_id=?",(row["id"],)).fetchone()[0]
-            return f"🏴 БАНДА {row['name']}\nКод: {row['code']}\nУчастников: {count}\nКазна: {row['treasury']:,}$\nТвой вклад: {row['contribution']:,}$\n\n/gang donate СУММА\n/gang leave".replace(",", " ")
+            leader_hint = "\n/gang transfer VK_ID (передать лидерство)" if int(row["leader_id"]) == int(uid) and count > 1 else ""
+            return (f"🏴 БАНДА {row['name']}\nКод: {row['code']}\nУчастников: {count}\nКазна: {row['treasury']:,}$\nТвой вклад: {row['contribution']:,}$\n\n/gang donate СУММА\n/gang leave" + leader_hint).replace(",", " ")
     def gang_command(self, uid, text):
         parts=text.strip().split(maxsplit=2)
         if len(parts)<2:
@@ -149,11 +153,35 @@ class Progression:
                 try: c.execute("INSERT INTO gang_members(gang_id,user_id,joined_at) VALUES(?,?,?)",(gang["id"],int(uid),stamp))
                 except sqlite3.IntegrityError: return "❌ Не удалось вступить в банду."
                 return f"✅ Ты вступил в банду «{gang['name']}»."
+            if action=="transfer":
+                if not member:
+                    return "❌ Сначала вступи в банду."
+                gang=c.execute("SELECT leader_id,name FROM gangs WHERE id=?",(member["gang_id"],)).fetchone()
+                if not gang or int(gang["leader_id"])!=int(uid):
+                    return "❌ Передавать лидерство может только глава банды."
+                if len(parts)<3 or not parts[2].strip().isdigit():
+                    return "Использование: /gang transfer VK_ID"
+                target=c.execute(
+                    "SELECT u.id,u.vk_id FROM users u JOIN gang_members m ON m.user_id=u.id "
+                    "WHERE u.vk_id=? AND m.gang_id=?",
+                    (int(parts[2].strip()),member["gang_id"]),
+                ).fetchone()
+                if not target:
+                    return "❌ Игрок должен состоять в твоей банде. Укажи его VK ID."
+                if int(target["id"])==int(uid):
+                    return "❌ Нельзя передать лидерство самому себе."
+                cur=c.execute(
+                    "UPDATE gangs SET leader_id=? WHERE id=? AND leader_id=?",
+                    (int(target["id"]),member["gang_id"],int(uid)),
+                )
+                if cur.rowcount!=1:
+                    return "❌ Не удалось передать лидерство. Обнови статус банды."
+                return f"👑 Лидерство банды «{gang['name']}» передано игроку VK ID {target['vk_id']}."
             if action=="leave":
                 if not member: return "Ты не состоишь в банде."
                 gang=c.execute("SELECT leader_id FROM gangs WHERE id=?",(member["gang_id"],)).fetchone()
                 count=c.execute("SELECT COUNT(*) FROM gang_members WHERE gang_id=?",(member["gang_id"],)).fetchone()[0]
-                if gang and gang["leader_id"]==int(uid) and count>1: return "Перед выходом лидер должен передать лидерство (эта функция пока недоступна)."
+                if gang and gang["leader_id"]==int(uid) and count>1: return "Перед выходом передай лидерство: /gang transfer VK_ID."
                 c.execute("DELETE FROM gang_members WHERE user_id=?",(int(uid),))
                 if gang and gang["leader_id"]==int(uid): c.execute("DELETE FROM gangs WHERE id=?",(member["gang_id"],))
                 return "Ты вышел из банды."
@@ -162,6 +190,11 @@ class Progression:
                 if len(parts)<3 or not parts[2].isdigit(): return "Использование: /gang donate СУММА"
                 amount=int(parts[2])
                 if amount<=0: return "Сумма должна быть положительной."
+                wallet=c.execute("SELECT balance FROM users WHERE id=?",(int(uid),)).fetchone()
+                gang=c.execute("SELECT treasury FROM gangs WHERE id=?",(member["gang_id"],)).fetchone()
+                if not wallet or amount>int(wallet["balance"]): return "❌ Недостаточно денег."
+                if not gang or amount>9223372036854775807-int(gang["treasury"]):
+                    return "❌ Казна достигла предельного размера."
                 cur=c.execute("UPDATE users SET balance=balance-? WHERE id=? AND balance>=?",(amount,int(uid),amount))
                 if cur.rowcount!=1: return "❌ Недостаточно денег."
                 c.execute("UPDATE gangs SET treasury=treasury+? WHERE id=?",(amount,member["gang_id"]))
