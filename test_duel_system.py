@@ -42,6 +42,13 @@ class DuelSystemTests(unittest.TestCase):
         self.assertIn(row["winner_id"], (998871, 998872))
         self.assertIn(row["loser_id"], (998871, 998872))
         self.assertEqual(row["stake"], 1000)
+        with self.db.connect() as c:
+            ledger = c.execute(
+                "SELECT from_user,to_user,amount,type FROM transactions WHERE type='duel' ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+        self.assertIsNotNone(ledger)
+        self.assertEqual(ledger["amount"], 1000)
+        self.assertEqual(ledger["type"], "duel")
         if row["winner_id"] == 998871:
             self.assertEqual(after_a, before_a + 1000)
             self.assertEqual(after_b, before_b - 1000)
