@@ -61,6 +61,19 @@ class DuelSystemTests(unittest.TestCase):
         self.assertEqual(self.db.get_or_create_user(998871)["balance"], after_a)
         self.assertEqual(self.db.get_or_create_user(998872)["balance"], after_b)
 
+    def test_balance_change_before_accept_cancels_without_partial_debit(self):
+        challenge = self.duels.challenge(998871, 998872)
+        duel_id = int(challenge.split("ID дуэли: ")[1].split(".")[0])
+        before_a = self.db.get_or_create_user(998871)["balance"]
+        with self.db.connect() as c:
+            c.execute("UPDATE users SET balance=0 WHERE vk_id=998872")
+        result = self.duels.accept(998872, duel_id)
+        self.assertIn("больше нет нужной суммы", result)
+        self.assertEqual(self.db.get_or_create_user(998871)["balance"], before_a)
+        with self.db.connect() as c:
+            status = c.execute("SELECT status FROM duels WHERE id=?", (duel_id,)).fetchone()[0]
+        self.assertEqual(status, "cancelled")
+
     def test_insufficient_balance_rejects_challenge(self):
         with self.db.connect() as c:
             c.execute("UPDATE users SET balance=0 WHERE vk_id=998872")
