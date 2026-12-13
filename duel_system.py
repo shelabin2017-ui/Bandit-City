@@ -28,7 +28,7 @@ class DuelSystem:
             return "❌ Нельзя вызвать на дуэль самого себя."
         now = int(time.time())
         with self.db.connect() as c:
-            players = c.execute("SELECT vk_id,balance,level,banned FROM users WHERE vk_id IN (?,?)",(challenger_vk,target_vk)).fetchall()
+            players = c.execute("SELECT id,vk_id,balance,level,banned FROM users WHERE vk_id IN (?,?)",(challenger_vk,target_vk)).fetchall()
             by_id = {int(r["vk_id"]):r for r in players}
             if challenger_vk not in by_id or target_vk not in by_id:
                 return "❌ Один из игроков не найден. Сначала оба должны запустить бота."
@@ -88,6 +88,10 @@ class DuelSystem:
             if c.execute("SELECT changes()").fetchone()[0] != 1:
                 c.rollback()
                 return "❌ Дуэль отменена: не удалось зачислить общий банк."
+            c.execute(
+                "INSERT INTO transactions(from_user,to_user,amount,type,created_at) VALUES(?,?,?,?,?)",
+                (int(by_id[loser]["id"]),int(by_id[winner]["id"]),stake,"duel",now),
+            )
             c.execute("UPDATE duels SET status='finished',finished_at=?,winner_id=?,loser_id=? WHERE id=? AND status='settling'",(now,winner,loser,duel_id))
             if c.execute("SELECT changes()").fetchone()[0] != 1:
                 raise RuntimeError("Duel settlement state changed unexpectedly")
