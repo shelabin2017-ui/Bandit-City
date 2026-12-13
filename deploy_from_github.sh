@@ -79,8 +79,10 @@ trap rollback ERR
 
 echo "[4/6] Running syntax and regression checks"
 "$PYTHON" -m compileall -q "$APP_DIR"
+# Run both root-level test_*.py files and the dedicated tests/ suite.
+(cd "$APP_DIR" && "$PYTHON" -m unittest discover -s "$APP_DIR" -p 'test_*.py' -v)
 if [[ -d "$APP_DIR/tests" ]]; then
-  (cd "$APP_DIR" && "$PYTHON" -m unittest discover -s tests -v)
+  (cd "$APP_DIR" && "$PYTHON" -m unittest discover -s "$APP_DIR/tests" -p 'test_*.py' -v)
 fi
 if [[ -f "$APP_DIR/selftest.py" ]]; then
   (cd "$APP_DIR" && "$PYTHON" selftest.py)

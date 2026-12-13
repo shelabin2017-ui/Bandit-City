@@ -3,7 +3,7 @@ import tempfile
 import time
 import unittest
 
-from business_expansion import BUSINESSES, buy_business, portfolio_text, withdraw_income
+from business_expansion import BUSINESSES, buy_business, portfolio_text, withdraw_income, _tick, ensure_schema
 from db import Database
 
 
@@ -40,6 +40,26 @@ class BusinessExpansionTests(unittest.TestCase):
         self.assertIn("$1 350", text)
         self.assertIn("$1 350", withdraw_income(self.db, self.user_id))
         self.assertIn("нечего снимать", withdraw_income(self.db, self.user_id).lower())
+
+
+    def test_portfolio_tick_is_idempotent_for_stale_timestamp(self):
+        ensure_schema(self.db)
+        now = 1_800_000_000
+        with self.db.connect() as c:
+            c.execute(
+                "INSERT INTO business_portfolio(user_id,business_type,balance,last_tick) VALUES(?,?,0,?)",
+                (self.user_id, "kiosk", now - 120),
+            )
+        first = _tick(self.db, self.user_id, now=now)
+        second = _tick(self.db, self.user_id, now=now)
+        self.assertEqual(first, 900)
+        self.assertEqual(second, 0)
+        with self.db.connect() as c:
+            balance = c.execute(
+                "SELECT balance FROM business_portfolio WHERE user_id=? AND business_type='kiosk'",
+                (self.user_id,),
+            ).fetchone()[0]
+        self.assertEqual(balance, 900)
 
 
 if __name__ == "__main__":

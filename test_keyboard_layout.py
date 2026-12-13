@@ -22,6 +22,14 @@ class KeyboardLayoutTests(unittest.TestCase):
         for i in range(1, 25):
             self.assertEqual(flattened.count(f"Раздел {i}"), 1)
 
+    def test_partner_button_stays_visible_on_every_main_menu_page(self):
+        partner = ["🤝 ORBITA × BANDIT CITY"]
+        rows = [[f"Раздел {i}"] for i in range(1, 12)] + [partner]
+        pages = paginate_rows(rows)
+        self.assertGreater(len(pages), 1)
+        self.assertTrue(all(page[-1] == partner for page in pages))
+        self.assertTrue(all(len(page) <= 10 for page in pages))
+
     def test_every_page_has_correct_navigation_direction(self):
         pages = paginate_rows([[str(i)] for i in range(24)] + [["🏙️ Главное меню"]])
         self.assertNotIn("⬅️ Назад меню", [x for row in pages[0] for x in row])

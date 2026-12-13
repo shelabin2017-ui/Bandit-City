@@ -211,3 +211,13 @@ OWNER_VK_ID=твой_VK_ID
 
 ### Переключение игрового меню и панели управления
 Владелец, администратор и модератор могут открывать свою ролевую панель из главного меню. В админке добавлена отдельная кнопка **🎮 Обычное меню**; возврат к игровому меню не требует перезапуска бота. Доступ к административным действиям по-прежнему проверяется серверным обработчиком ролей.
+
+
+## ORBITA partnership and button navigation (2027 release)
+
+- Open **🤝 ORBITA × BANDIT CITY** from the main menu or **🌌 ORBITA · партнёр проекта** from **📚 Ещё**. No slash command is required to discover the partner project.
+- The partner screen links to the official ORBITA Telegram bot and, once configured, offers the one-time +50 Orbits account-link reward.
+- Open **🏴 Банды** and use buttons to create/join a gang, contribute, transfer leadership, or leave with confirmation.
+- Open **⚔️ Дуэли** and use buttons to challenge a player or accept a duel ID.
+- Daily and weekly contract rewards are collected with **🎁 Забрать** buttons. Slash commands remain as advanced shortcuts.
+- For the ORBITA backlink, configure the canonical public VK community URL as BANDIT_CITY_URL in the ORBITA private .env; the example stays blank so no incorrect URL is published.
