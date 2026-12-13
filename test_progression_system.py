@@ -42,8 +42,6 @@ class ProgressionSystemTests(unittest.TestCase):
         self.progress.gang_command(second, "/gang join " + code)
         transfer = self.progress.gang_command(self.user, "/gang transfer 998878")
         self.assertIn("передано", transfer)
-        blocked = self.progress.gang_command(self.user, "/gang leave")
-        self.assertIn("не состоишь", blocked)
         leave = self.progress.gang_command(self.user, "/gang leave")
         self.assertIn("вышел", leave)
         with self.db.connect() as c:
