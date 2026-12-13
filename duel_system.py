@@ -72,13 +72,23 @@ class DuelSystem:
             score_a=int(a["level"])*10+random.randint(1,100)
             score_b=int(b["level"])*10+random.randint(1,100)
             winner,loser=(int(a["vk_id"]),int(b["vk_id"])) if score_a>=score_b else (int(b["vk_id"]),int(a["vk_id"]))
-            # Balance changes and the final status are committed in one transaction.
-            c.execute("UPDATE users SET balance=balance-? WHERE vk_id=? AND balance>=?",(stake,loser,stake))
-            if c.execute("SELECT changes()").fetchone()[0]!=1:
+            # Both players pay the agreed stake; the winner receives the full pot.
+            max_balance = 9223372036854775807
+            if int(by_id[winner]["balance"]) > max_balance - (stake * 2):
                 c.execute("UPDATE duels SET status='cancelled',finished_at=? WHERE id=? AND status='settling'",(now,duel_id))
+                return "❌ Дуэль отменена: невозможно безопасно зачислить выигрыш."
+            c.execute(
+                "UPDATE users SET balance=balance-? WHERE vk_id IN (?,?) AND balance>=?",
+                (stake,int(duel["challenger_id"]),int(duel["target_id"]),stake),
+            )
+            if c.execute("SELECT changes()").fetchone()[0] != 2:
+                c.rollback()
                 return "❌ Дуэль отменена: баланс изменился."
-            c.execute("UPDATE users SET balance=balance+? WHERE vk_id=?",(stake,winner))
+            c.execute("UPDATE users SET balance=balance+? WHERE vk_id=?",(stake * 2,winner))
+            if c.execute("SELECT changes()").fetchone()[0] != 1:
+                c.rollback()
+                return "❌ Дуэль отменена: не удалось зачислить общий банк."
             c.execute("UPDATE duels SET status='finished',finished_at=?,winner_id=?,loser_id=? WHERE id=? AND status='settling'",(now,winner,loser,duel_id))
             if c.execute("SELECT changes()").fetchone()[0] != 1:
                 raise RuntimeError("Duel settlement state changed unexpectedly")
-            return f"🏆 Дуэль завершена! Победитель: {winner}. Проигравший: {loser}. Передано: {stake:,}$.".replace(",", " ")
+            return f"🏆 Дуэль завершена! Победитель: {winner}. Проигравший: {loser}. Общий банк: {stake * 2:,}$.".replace(",", " ")
