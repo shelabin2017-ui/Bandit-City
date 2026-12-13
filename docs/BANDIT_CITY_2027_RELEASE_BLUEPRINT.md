@@ -84,3 +84,13 @@
 
 - /orbita now creates a 15-minute HMAC-signed Telegram deep link bound to the player's VK ID and normalized Bandit City nickname. ORBITA validates the signature and entered nickname, records a unique durable claim, and credits +50 internal Orbits exactly once. The shared BANDIT_LINK_SECRET is required in both private .env files; the example stays blank.
 - The link is optional and isolated from normal game actions. Production linking remains disabled until the same private secret is installed in both services and the ORBITA migration is applied.
+
+## Reciprocal ORBITA partnership and button-first UX
+
+- Main menu exposes **🤝 ORBITA × BANDIT CITY**; the secondary menu also exposes **🌌 ORBITA · партнёр проекта**. Both open the partner screen by button; `/orbita` remains as an advanced compatibility shortcut.
+- The partner screen presents the official Telegram bot link, explains both products, and offers a personalized 15-minute signed link for the +50 internal Orbits reward when the shared secret is configured.
+- If the secret is not configured, the screen still advertises ORBITA but clearly states that the account-link reward is not active yet. It never claims that an unconfigured reward was paid.
+- ORBITA's main keyboard has a **🤝 Партнёры** entry. It links back to Bandit City only when the canonical public community URL is supplied through private `BANDIT_CITY_URL`; no guessed VK URL is permitted.
+- Cross-promotion is mutual, labelled, and non-intrusive. Both projects remain independent products; partner screens do not block normal gameplay or dating flows.
+- The partner UX and all linked account rewards are staged for **2027-01-01 00:00 Europe/Moscow** and are not live until both services are deployed and configured.
+
