@@ -37,10 +37,17 @@ class DuelSystemTests(unittest.TestCase):
         after_b = self.db.get_or_create_user(998872)["balance"]
         self.assertEqual(after_a + after_b, before_a + before_b)
         with self.db.connect() as c:
-            row = c.execute("SELECT status,winner_id,loser_id FROM duels WHERE id=?", (duel_id,)).fetchone()
+            row = c.execute("SELECT status,winner_id,loser_id,stake FROM duels WHERE id=?", (duel_id,)).fetchone()
         self.assertEqual(row["status"], "finished")
         self.assertIn(row["winner_id"], (998871, 998872))
         self.assertIn(row["loser_id"], (998871, 998872))
+        self.assertEqual(row["stake"], 1000)
+        if row["winner_id"] == 998871:
+            self.assertEqual(after_a, before_a + 1000)
+            self.assertEqual(after_b, before_b - 1000)
+        else:
+            self.assertEqual(after_b, before_b + 1000)
+            self.assertEqual(after_a, before_a - 1000)
         # Replaying the same accept request must not transfer another stake.
         replay = self.duels.accept(998872, duel_id)
         self.assertIn("уже завершена", replay)
