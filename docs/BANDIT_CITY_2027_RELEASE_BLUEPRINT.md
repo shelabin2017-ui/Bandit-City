@@ -4,7 +4,7 @@
 - Coordinated launch with ORBITA: 2027-01-01 00:00:00 Europe/Moscow.
 - Repository: `shelabin2017-ui/Bandit-City`.
 - Release branch: `release/bandit-city-2027`.
-- Keep the existing `main` branch and live VK game unchanged until the release is verified and explicitly deployed.
+- Keep gameplay changes isolated on this release branch until the release is verified. The only immediate `main`-branch change is a security redaction that moves private donation details out of tracked source; it does not deploy to the VPS or change the live service.
 
 ## Current production baseline (audited from repository)
 - Python VK Long Poll game; SQLite with WAL.
