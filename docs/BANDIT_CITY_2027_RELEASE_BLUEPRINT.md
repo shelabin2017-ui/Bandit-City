@@ -81,3 +81,6 @@
 - Legacy and portfolio passive-business ticks now use the observed `last_tick` as a compare-and-set guard, preventing stale worker snapshots from crediting the same production interval twice.
 - Regression tests were added for missing payment configuration, Moscow midnight rollover, gang leadership transfer, extreme gang deposits, stale business tick idempotency, duel payout accounting, ledger entry, replay protection, and balance changes before acceptance.
 - The VPS deploy script now discovers both root-level `test_*.py` modules and the dedicated `tests/` suite, so existing and newly added regression tests are included in release validation.
+
+- /orbita now creates a 15-minute HMAC-signed Telegram deep link bound to the player's VK ID and normalized Bandit City nickname. ORBITA validates the signature and entered nickname, records a unique durable claim, and credits +50 internal Orbits exactly once. The shared BANDIT_LINK_SECRET is required in both private .env files; the example stays blank.
+- The link is optional and isolated from normal game actions. Production linking remains disabled until the same private secret is installed in both services and the ORBITA migration is applied.
