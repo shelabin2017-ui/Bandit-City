@@ -124,6 +124,9 @@ class ProgressionTests(unittest.TestCase):
 
 
     def test_active_event_progress_counts_real_work(self):
+        # Explicitly enable the historical event for this isolated test;
+        # production event windows must not make the test date-dependent.
+        self.db.set_setting("city_event:midnight", "on")
         now = int(time.time())
         for offset in (0, 61, 122):
             with patch("game.time.time", return_value=now + offset):
@@ -133,9 +136,11 @@ class ProgressionTests(unittest.TestCase):
         self.assertEqual(row["progress"], 3)
 
     def test_event_participation_is_unique_and_rewarded(self):
-        from catalog import EVENTS, active_events
+        from catalog import EVENTS
+        from event_announcer import active_events as runtime_active_events
         from v5 import bridge as v5
-        self.assertIn("midnight", active_events())
+        self.db.set_setting("city_event:midnight", "on")
+        self.assertIn("midnight", runtime_active_events(self.db))
         locked = v5.participate_event(self.db, 700001, "midnight")
         self.assertIn("Прогресс: 0/3", locked[0])
         self.assertEqual(len(self.db.event_history(self.uid)), 0)
