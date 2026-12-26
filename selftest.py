@@ -1,6 +1,8 @@
 import os
 import tempfile
 import unittest
+from datetime import datetime, timezone
+from unittest.mock import patch
 
 from catalog import EVENT_EXCLUSIVES, public_catalog, active_events
 from db import Database
@@ -29,13 +31,17 @@ class BanditCoreTest(unittest.TestCase):
 
     def test_all_secret_event_promos(self):
         user = self.db.get_or_create_user(100004)
-        for code, item in (
-            ("BC-OCT-LEGEND", "🏆 Bandit Legend Outfit"),
-            ("BC-OCT-NEON", "🌃 Neon City Background"),
-            ("BC-OCT-NIGHT", "🎭 Nightfall Mask"),
-        ):
-            ok, message = self.db.redeem_promo(user["id"], code)
-            self.assertTrue(ok, (code, message))
+        # Promo expiry is fixed at the end of October 2026. Freeze the clock
+        # inside that campaign window so this regression test remains deterministic.
+        event_time = int(datetime(2026, 10, 10, 12, 0, tzinfo=timezone.utc).timestamp())
+        with patch("db.time.time", return_value=event_time):
+            for code, item in (
+                ("BC-OCT-LEGEND", "🏆 Bandit Legend Outfit"),
+                ("BC-OCT-NEON", "🌃 Neon City Background"),
+                ("BC-OCT-NIGHT", "🎭 Nightfall Mask"),
+            ):
+                ok, message = self.db.redeem_promo(user["id"], code)
+                self.assertTrue(ok, (code, message))
         with self.db.connect() as c:
             names = {r["name"] for r in c.execute(
                 "SELECT name FROM v5_wardrobe WHERE user_id=? AND category='🎪 Ивент • Эксклюзивы'",
@@ -45,7 +51,9 @@ class BanditCoreTest(unittest.TestCase):
 
     def test_event_promo_is_not_public(self):
         user = self.db.get_or_create_user(100001)
-        ok, message = self.db.redeem_promo(user["id"], "BC-OCT-LEGEND")
+        event_time = int(datetime(2026, 10, 10, 12, 0, tzinfo=timezone.utc).timestamp())
+        with patch("db.time.time", return_value=event_time):
+            ok, message = self.db.redeem_promo(user["id"], "BC-OCT-LEGEND")
         self.assertTrue(ok, message)
         with self.db.connect() as c:
             row = c.execute("SELECT 1 FROM v5_wardrobe WHERE user_id=? AND name=?", (user["id"], "🏆 Bandit Legend Outfit")).fetchone()
@@ -56,7 +64,10 @@ class BanditCoreTest(unittest.TestCase):
     def test_event_exclusive_buttons_are_rendered(self):
         from v5 import bridge as v5
         user = self.db.get_or_create_user(100005)
-        self.db.redeem_promo(user["id"], "BC-OCT-LEGEND")
+        event_time = int(datetime(2026, 10, 10, 12, 0, tzinfo=timezone.utc).timestamp())
+        with patch("db.time.time", return_value=event_time):
+            ok, promo_message = self.db.redeem_promo(user["id"], "BC-OCT-LEGEND")
+        self.assertTrue(ok, promo_message)
         message, buttons = v5.clothing_catalog(self.db, user["vk_id"], "🎪 Ивент • Эксклюзивы")
         self.assertIn("Bandit Legend Outfit", message)
         self.assertIn(["✅ 🏆 Bandit Legend Outfit"], buttons)
